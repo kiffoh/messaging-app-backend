@@ -17,6 +17,7 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import { userRoutes } from './modules/users/users.routes.js';
 import { messageRoutes } from './modules/messages/messages.routes.js';
 import { groupRoutes } from './modules/groups/groups.routes.js';
+import { prisma } from "./lib/prisma.js";
 
 const app = express();
 // Render terminates TLS in one proxy; trust it so req.ip is the client, not the proxy.
@@ -37,6 +38,11 @@ app.use(cors({origin: env.FRONTEND_URL}));
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
+// Called by the frontend on mount to wake Render (and the Neon database) before the user needs them.
+app.get('/warmup', async (_req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.sendStatus(204);
+});
 const router = express.Router();
 mountRoutes(router, [...authRoutes, ...userRoutes, ...messageRoutes, ...groupRoutes]);
 app.use(router);
